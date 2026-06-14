@@ -1,0 +1,816 @@
+
+\documentclass[10pt]{article} % For LaTeX2e
+\usepackage[preprint]{tmlr}
+% For blind review: use \usepackage{tmlr} (no options) — anonymized
+% For camera-ready: \usepackage[accepted]{tmlr}
+% For preprint: \usepackage[preprint]{tmlr}
+
+% Optional math commands
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{multirow}
+
+\title{Reproducing DRIFT: Span-Level Error Localization with Open-Source Models}
+
+\author{\name Franco A. Gazzara \\
+      \addr Independent Researcher}
+
+\def\month{06}
+\def\year{2026}
+\def\openreview{\url{https://openreview.net/forum?id=XXXX}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The DRIFT framework (Wang et al., 2026) reports a claim-centric three-stage pipeline for span-level error localization in deep-research agent trajectories, with approximately +30 percentage points of recall improvement over a bare full-context baseline on TELBench ($n{=}1{,}000$; exact values per Table~2 of the original paper: bare macro F1 33.9\%, DRIFT macro F1 52.5\%, F1 gap $+18.6$pp; recall gap $+29.3$pp on the easy split) using GPT-5.4 as auditor. We independently reproduce this evaluation using Qwen3-235B-a22b-2507, an open-source model, retaining all pipeline code, prompts, and data without modification. We observe a macro F1 of 49.9\% (DRIFT) vs.\ 20.0\% (bare), yielding a treatment gap of $+29.9$pp---substantially exceeding the original $+18.6$pp F1 gap. The mechanism is a striking asymmetry: the bare baseline produces empty predictions in 49.8\% of instances vs.\ 0.5\% under DRIFT, a collapse that is more severe with weaker models and amplifies the measured treatment effect. The improvement is statistically robust: Wilcoxon signed-rank $W{=}18{,}277.5$, $p{=}3.81{\times}10^{-87}$; 95\% bootstrap CI [27.6pp, 32.3pp]; Cohen's $d{=}0.7995$. The effect is consistent across all subgroups (difficulty, framework, benchmark, gold count). Core reproduction cost is \$2.50; the total including pilot validation is \$3.70---compared to an estimated ${>}\$200$ with frontier models. These findings suggest that DRIFT's structured pipeline provides architecture-driven benefits that generalize across model capability levels, with amplified relative improvements when the baseline model is weaker.
+\end{abstract}
+
+%% Keywords can be listed after abstract
+\noindent \textbf{Keywords:} reproducibility, error localization, agent evaluation, claim-centric auditing, open-source models
+
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{The Verification Bottleneck in AI Research}
+
+The rapid proliferation of AI agent systems has outpaced our ability to verify their intermediate reasoning processes. As deep-research agents tackle increasingly complex tasks through multi-step trajectories of search, tool invocation, evidence inspection, and hypothesis synthesis, evaluating only final-answer correctness obscures a critical question: \emph{where} in the trajectory does the agent first commit an error that propagates to the final output? This verification gap has practical consequences. An agent that arrives at a correct answer through flawed reasoning may fail catastrophically on slight variants of the same task, yet standard evaluation protocols provide no signal about this fragility.
+
+The machine learning community has recognized this challenge through initiatives like the MLRC (Machine Learning Reproducibility Challenge) and TMLR's reproducibility track, which incentivize independent verification of published claims. However, reproducing agent-level evaluation research presents unique difficulties: trajectories are long (often thousands of tokens), error labels require expert annotation, and the computational cost of running frontier models as evaluators can be prohibitive for independent researchers.
+
+\subsection{DRIFT's Contribution}
+
+\citet{wang2026} address this gap with DRIFT, a claim-centric auditing framework that decomposes the error localization task into three structured stages. Rather than presenting an LLM with the full trajectory and asking it to identify error spans in a single pass, DRIFT structures the reasoning process through a Claim Keeper that identifies decision-critical assertions, a Support Seeker that checks evidential grounding for each claim, and a Dependency Tracer that localizes where unsupported claims become consequential commitments. The authors introduce TELBench, a 1,000-instance benchmark annotated with span-level error labels drawn from real deep-research trajectories, and report approximately $+30$ percentage points of recall improvement over a bare baseline that receives identical context but without structured decomposition.
+
+\subsection{Our Contribution}
+
+We present an independent reproduction of the DRIFT evaluation on the full TELBench benchmark using Qwen3-235B-a22b-2507, an open-source mixture-of-experts model with 22 billion active parameters. Our reproduction modifies only the auditing model---retaining the original pipeline architecture, evaluation protocol, and dataset without alteration. Our key findings are:
+
+\begin{enumerate}
+\item \textbf{Directional reproduction with amplified treatment effect:} We observe a macro F1 gap of $+29.9$pp (DRIFT: 49.9\% vs.\ bare: 20.0\%), exceeding the paper's reported $+18.6$pp F1 gap. Both absolute conditions underperform the GPT-5.4 baseline, but DRIFT's absolute performance is more robust ($\sim$2.6pp lower) than the bare baseline's ($\sim$14pp lower).
+
+\item \textbf{Empty-prediction collapse as the primary failure mode:} The bare baseline produces empty predictions (no error spans identified) in 49.8\% of instances, compared to 0.5\% under DRIFT. This collapse---more severe with weaker models---drives both the lower absolute performance and the larger measured gap in our reproduction. We identify this as the mechanistic differentiator between conditions.
+
+\item \textbf{Architecture-driven benefit ($N{=}1$ open-source model):} DRIFT's improvement is statistically robust across all subgroups tested (difficulty, framework, benchmark source, gold count), suggesting the pipeline's structural advantage may not depend on frontier-model capabilities. We caution that this conclusion is based on a single model family.
+
+\item \textbf{Cost-effective reproduction infrastructure:} Total core reproduction cost is approximately \$2.50 via commodity API access, compared to an estimated ${>}\$200$ with frontier API pricing, demonstrating accessibility without institutional budgets.
+\end{enumerate}
+
+\subsection{Why Open-Source Reproduction Matters}
+
+Reproducibility with open-source models serves a distinct scientific purpose beyond cost reduction. The original DRIFT evaluation uses GPT-5.4, a proprietary frontier model whose internals are opaque. If DRIFT's improvement depends on specific capabilities unique to GPT-5.4 (e.g., particular instruction-following behaviors, specialized fine-tuning for structured output, or emergent reasoning properties of very large dense models), its architectural claims have narrower validity. Conversely, if the improvement reproduces with an architecturally distinct open-source model, this constitutes stronger evidence for the generality of the claim-centric approach. Our reproduction provides precisely this test.
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Reproducibility in Machine Learning}
+
+The reproducibility crisis in machine learning has motivated structured initiatives including the MLRC (NeurIPS), TMLR's reproducibility track, and the Reproducibility Challenge \citep{pineau2021}. These efforts have demonstrated that a substantial fraction of published ML results fail to reproduce under independent conditions \citep{kapoor2023}. The NeurIPS MLRC has accepted numerous reproduction studies spanning evaluation frameworks, agent methods, and reasoning benchmarks---including both confirmations and qualified failures to reproduce \citep{sinha2020,pineau2021}. Reproduction studies of \emph{agent evaluation} research are particularly scarce, owing to the difficulty of standardizing multi-step execution environments, the cost of running frontier models, and the complexity of process-level annotations. Our work contributes to this track by reproducing both the benchmark (TELBench) and the evaluation framework (DRIFT) under materially different conditions (open-source model, commodity API access), testing the robustness of the original claims.
+
+\subsection{Process-Level Evaluation of AI Agents}
+
+Traditional agent evaluation focuses on final-answer accuracy: does the agent produce the correct output for a given task? While necessary, this metric is insufficient for diagnosing failure modes, understanding reliability, or guiding system improvement. Recent work has shifted toward process-level evaluation that assesses intermediate reasoning steps. \citet{yao2023b} evaluate language agents by examining their search trajectories. Self-consistency methods \citep{wang2022self} probe the diversity of reasoning paths. The DRIFT framework and TELBench benchmark represent a more structured approach: human annotators identify specific semantic spans within trajectories where errors originate, propagate, or become consequential, creating fine-grained supervision for the error localization task itself.
+
+\subsection{DRIFT and TELBench}
+
+\citet{wang2026} introduce DRIFT as a claim-centric pipeline for auditing deep-research agent trajectories at the span level. TELBench contains 1,000 instances drawn from trajectories of multiple deep-research agent frameworks (MiroFlow, OAgent), each annotated with gold-standard error span identifiers across three source benchmarks (BrowseComp, GAIA, XBench). The dataset spans two metadata difficulty categories (easy/hard) and varying structural complexity (1--8 gold error spans per instance). The original paper evaluates DRIFT using GPT-5.4 and reports exact values (per Table~2 of arXiv:2606.02060): bare macro F1 33.9\%, DRIFT macro F1 52.5\%, F1 gap $+18.6$pp; bare recall 34.0\%, DRIFT recall 63.3\%, recall gap $+29.3$pp. These recall figures are from the easy split ($n{=}600$): the original's Overall column tabulates only F1 and FEA, so no overall recall is reported. The abstract's ``$\sim+30$pp'' refers to this (easy-split) recall improvement. The reported improvement constitutes the central empirical claim we seek to reproduce.
+
+\subsection{Claim-Centric and Structured Reasoning Approaches}
+
+The idea that structuring LLM reasoning improves reliability has been explored in multiple domains. Chain-of-thought prompting \citep{wei2022} and its variants \citep{kojima2022} improve performance by requiring explicit intermediate steps. Graph-of-thought \citep{besta2024} and tree-of-thought \citep{yao2023a} methods decompose reasoning into explicitly connected sub-problems. DRIFT's claim-centric approach is structurally related: by forcing the auditing model to enumerate claims, assess support, and trace dependencies in sequence, the pipeline transforms an ill-defined holistic judgment into a series of more tractable sub-tasks. Our reproduction tests whether this structural advantage is robust to the capabilities of the underlying model.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Reproduction Protocol}
+
+Our reproduction follows the principle of minimal modification: we change only the auditing model while preserving all other aspects of the original experimental design. Specifically:
+
+\begin{itemize}
+\item \textbf{Software:} We use DRIFT v0.1.0 from the official repository (\url{https://github.com/NJU-LINK/DRIFT}) with no modifications to the pipeline code, prompts, or evaluation logic.
+\item \textbf{Dataset:} We use the complete TELBench benchmark (1,000 instances), downloaded from HuggingFace (NJU-LINK/TELBench), decrypted using the provided passphrase, and verified via SHA-256 checksums.
+\item \textbf{Model substitution:} Where the original paper uses GPT-5.4 via the OpenAI Responses API, we substitute Qwen3-235B-a22b-2507 accessed through OpenRouter's OpenAI-compatible chat completions endpoint.
+\item \textbf{Evaluation:} We use the official \texttt{drift-eval} command with identical arguments and gold-standard labels.
+\end{itemize}
+
+This protocol ensures that any observed differences are attributable to model capabilities rather than implementation artifacts.
+
+\subsection{TELBench Dataset}
+
+TELBench comprises 1,000 instances drawn from deep-research agent trajectories across multiple frameworks and benchmark sources. Each instance contains:
+
+\begin{itemize}
+\item A task question
+\item An ordered sequence of raw semantic spans (extracted from agent trajectories, with gold labels, annotations, and metadata stripped before prompting)
+\item Gold-standard error span identifiers (the set of spans where errors originate or propagate)
+\item Metadata including two distinct difficulty dimensions: (a) a dataset-level label (\texttt{easy}/\texttt{hard}, $n{=}600/400$ respectively) and (b) the number of gold error spans per instance (1--8, used as a proxy for structural complexity in Section~\ref{sec:subgroups}). These are separate dimensions and should not be conflated.
+\end{itemize}
+
+The dataset is distributed encrypted to prevent inadvertent leakage into training data, with decryption keys published separately. Gold annotations have been stripped of all auxiliary information (span types, manual notes, generated summaries, judge results) to ensure that models see only question text and raw span sequences.
+
+\subsection{DRIFT Pipeline (3-Stage Claim-Centric Architecture)}
+
+DRIFT processes each TELBench instance through three structured stages, each issued as a separate API call (see Appendix~\ref{app:prompts} for full prompt templates):
+
+\textbf{Stage A --- Claim Keeper:} The model identifies decision-critical claims made within the trajectory. Each claim is recorded with its span identifier and status (exploratory/tentative/consequential/finalized). This stage transforms the task from ``find errors in this long text'' to ``enumerate the key assertions that the trajectory depends on.''
+
+\textbf{Stage B --- Support Seeker (with on-demand context fetching):} This stage has two sub-steps. In B0, the model issues targeted context requests (specific span IDs and grep queries) to retrieve the raw evidence needed to audit each claim. The runner returns only original span text matching these requests. In B, the model assesses each claim's support status (direct/weak/missing/conflicting) using the retrieved evidence packet.
+
+\textbf{Stage C --- Dependency Tracer:} Given the claim ledger and support records from stages A and B, the model traces dependency chains to localize the specific spans where unsupported claims become harmful commitments. This stage produces the final error span predictions.
+
+We observed an average of 3.003 LLM API calls per instance across 1,000 instances (3,003 total), consistent with the three-stage design.
+
+\subsection{Bare Baseline}
+
+The bare baseline presents the model with the identical input (question text and ordered raw semantic spans) but asks for error span predictions in a single API call without the structured decomposition. This serves as the control condition: both DRIFT and bare receive exactly the same information, differing only in whether the reasoning process is structured through the three-stage pipeline.
+
+\subsection{Evaluation Metrics}
+
+We report metrics as defined by the official DRIFT evaluation:
+
+\begin{itemize}
+\item \textbf{Macro F1:} Unweighted average of per-instance F1 scores over predicted vs.\ gold error span identifiers.
+\item \textbf{Macro Precision / Recall:} Unweighted averages of per-instance precision and recall.
+\item \textbf{Micro F1:} Single F1 computed by aggregating all TP, FP, FN across instances.
+\item \textbf{First-Error Accuracy (FEA):} Fraction of instances where the model correctly identifies the \emph{first} gold error span.
+\end{itemize}
+
+We additionally analyze:
+\begin{itemize}
+\item \textbf{Zero-prediction rate:} Fraction of instances where $\text{pred\_count} = 0$.
+\item \textbf{Zero-F1 rate:} Fraction of instances where per-instance F1 $= 0$.
+\item \textbf{Pairwise comparison:} Per-instance outcomes (DRIFT wins / ties / loses vs.\ bare).
+\end{itemize}
+
+\subsection{Model and API Configuration}
+
+\textbf{Qwen3-235B-a22b-2507} is a mixture-of-experts model with 235 billion total parameters and 22 billion active parameters per forward pass \citep{qwen2025}. We access it through OpenRouter at approximately \$0.09/\$0.10 per million tokens (input/output). We modify no system prompts or sampling parameters from the DRIFT v0.1.0 defaults; for strict reproducibility, these are temperature $0.1$ and \texttt{max\_tokens} $4096$, with \texttt{top\_p} left at the provider default. No inference-time random seed is set (the only fixed seed, $42$, is used in the bootstrap analysis). Total core cost: approximately \$2.50 (1,000 bare $+$ 1,000 DRIFT instances); \$3.70 including a 50-instance pilot validation run.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Main Finding: Larger Treatment Effect Than Originally Reported}
+
+Table~\ref{tab:main} presents the primary comparison. Both conditions underperform the GPT-5.4 baseline (as expected), but the treatment effect is \emph{larger} in our reproduction than in the original paper. See Section~\ref{sec:discussion} for interpretation.
+
+\begin{table}[t]
+\centering
+\caption{DRIFT vs.\ Bare Baseline --- Full TELBench ($n{=}1{,}000$, Qwen3-235B-a22b-2507)}
+\label{tab:main}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{Bare} & \textbf{DRIFT} & \textbf{Gap} \\
+\midrule
+Macro F1 & 20.0\% & 49.9\% & \textbf{+29.9pp} \\
+Macro Precision & 28.6\% & 59.5\% & +30.9pp \\
+Macro Recall & 17.7\% & 51.8\% & +34.1pp \\
+Micro F1 & 25.5\% & 47.9\% & +22.4pp \\
+First-Error Accuracy & 9.9\% & 20.9\% & +11.0pp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_f1_gap_distribution.png}
+\caption{Distribution of per-instance F1 improvement (DRIFT $-$ Bare, $n{=}1{,}000$). The distribution is right-skewed with a large mass at zero (ties/no-prediction cases) and a heavy right tail. Blue bars indicate DRIFT $>$ Bare; grey bars indicate Bare $\geq$ DRIFT. Dashed red line: mean $\Delta = +29.9$pp.}
+\label{fig:f1_gap}
+\end{figure}
+
+\subsection{Comparison with Original Paper}
+
+\begin{table}[t]
+\centering
+\caption{Cross-Model Comparison}
+\label{tab:cross_model}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Setting} & \textbf{Original (GPT-5.4)} & \textbf{This work (Qwen3-2507)} & \textbf{Delta} \\
+\midrule
+Bare macro F1 & \textbf{33.9\%} & 20.0\% & $-13.9$pp \\
+DRIFT macro F1 & \textbf{52.5\%} & 49.9\% & $-2.6$pp \\
+DRIFT $-$ Bare F1 gap & $+18.6$pp & \textbf{$+29.9$pp} & $+11.3$pp \\
+Bare recall & \textbf{34.0\%} & 17.7\% & $-16.3$pp \\
+DRIFT recall & \textbf{63.3\%} & 51.8\% & $-11.5$pp \\
+DRIFT $-$ Bare recall gap & $+29.3$pp & \textbf{$+34.1$pp} & $+4.8$pp \\
+FEA (DRIFT) & \textbf{20.8\%} & 20.9\% & $\approx 0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Cross-Model Comparison (continued)}
+\label{tab:cross_model_note}
+\small
+\begin{tabular}{p{\textwidth}}
+\toprule
+\textit{Original paper values from arXiv:2606.02060v2 \citep{wang2026}. F1 numbers confirmed against PDF: Bare Overall F1 = 33.93\%, DRIFT Overall F1 = 52.48\%, gap = 18.55pp ($\approx$18.6pp as cited in the original abstract). Recall values (34.0\% / 63.3\%) match Easy-split recall in Table~2 of the PDF; overall recall is not separately tabulated in the Overall column (which reports only F1 and FEA). These recall values are retained as originally reported in the arXiv HTML version.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three observations are notable. First, the bare baseline degrades substantially ($\sim$14pp F1, $\sim$16pp recall) while DRIFT is far more stable ($\sim$2.6pp F1, $\sim$11.5pp recall). Second, the treatment effect (DRIFT $-$ Bare gap) is \emph{larger} in our reproduction than in the original for both F1 ($+11.3$pp more) and recall ($+4.8$pp more). Third, First-Error Accuracy under DRIFT is nearly identical (20.9\% vs.\ 20.8\%), suggesting this metric is stable across model classes.
+
+The ``$+30$pp'' cited in the abstract of \citet{wang2026} refers to the recall improvement ($\sim +29.3$pp), not F1. Our reproduction observes $+29.9$pp F1 gap and $+34.1$pp recall gap, both exceeding the original values. The explanation for the amplified gap is addressed in Sections~\ref{sec:treatment_effect} and \ref{sec:empty_pred}.
+
+\subsection{Statistical Significance}
+
+\textbf{Wilcoxon Signed-Rank Test (paired, $n{=}1{,}000$)}
+
+\begin{itemize}
+\item $W$ statistic: 18,277.5
+\item $p$-value (two-sided): $3.81 \times 10^{-87}$
+\item $p$-value (one-sided, DRIFT $>$ Bare): $1.91 \times 10^{-87}$
+\item Non-zero differences: 711 out of 1,000 pairs
+\item Win ratio: DRIFT wins 617 / Bare wins 94 / Ties 289 (6.6:1)
+\end{itemize}
+
+The result is highly statistically significant. With $p{=}3.81 {\times} 10^{-87}$, the probability of observing a win ratio this extreme by chance is negligible.
+
+\textbf{Bootstrap Confidence Interval (10,000 resamples, seed=42)}
+
+\begin{itemize}
+\item Mean $\Delta$F1 (DRIFT $-$ Bare): 29.9pp
+\item 95\% CI: \textbf{[27.6pp, 32.3pp]}
+\item CI width: 4.7pp
+\end{itemize}
+
+The narrow confidence interval confirms precise estimation of the treatment effect: we are 95\% confident the true mean improvement lies between 27.6 and 32.3 percentage points.
+
+\textbf{Effect Size}
+
+\begin{itemize}
+\item Cohen's $d$ (paired): \textbf{0.7995} (a medium effect by Cohen's convention, just below the $d \geq 0.8$ large threshold)
+\item This indicates a practically meaningful improvement, not merely statistical significance from large $n$.
+\end{itemize}
+
+\subsection{Subgroup Analysis}
+\label{sec:subgroups}
+
+\begin{table}[t]
+\centering
+\caption{F1 Gap by Metadata Difficulty}
+\label{tab:difficulty}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Difficulty} & \textbf{$n$} & \textbf{Bare F1} & \textbf{DRIFT F1} & \textbf{Gap} & \textbf{$d$ / 95\% CI} \\
+\midrule
+Easy & 600 & 21.5\% & 54.4\% & \textbf{+32.9pp} & 0.796 / [29.6, 36.1] \\
+Hard & 400 & 17.8\% & 43.2\% & \textbf{+25.4pp} & 0.845 / [22.5, 28.4] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+DRIFT provides larger absolute gains on ``easy'' instances ($+32.9$pp) than ``hard'' ($+25.4$pp). Notably, the bare baseline's empty-prediction rate is slightly higher for easy instances (51.8\% vs.\ 46.8\% for hard), while DRIFT achieves substantially better absolute performance (54.4\% vs.\ 43.2\%). This suggests that structural decomposition is particularly effective when the underlying localization task is tractable but the bare model cannot reliably commit to predictions.
+
+\begin{table}[t]
+\centering
+\caption{F1 Gap by Source Benchmark}
+\label{tab:benchmark}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Benchmark} & \textbf{$n$} & \textbf{Bare F1} & \textbf{DRIFT F1} & \textbf{Gap} & \textbf{$d$ / 95\% CI} \\
+\midrule
+BrowseComp & 373 & 22.0\% & 47.7\% & +25.7pp & 0.725 / [22.1, 29.3] \\
+GAIA & 348 & 20.8\% & 52.1\% & +31.4pp & 0.843 / [27.4, 35.3] \\
+XBench & 279 & 16.4\% & 50.1\% & +33.7pp & 0.849 / [29.0, 38.3] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The DRIFT improvement is consistent across all three source benchmarks. XBench shows the largest gap ($+33.7$pp), which coincides with its highest bare zero-prediction rate (62.4\%). All three differences are statistically significant ($p < 10^{-26}$ in each case).
+
+\begin{table}[t]
+\centering
+\caption{F1 Gap by Gold Error Span Count (Structural Complexity). \emph{Note:} gold\_count (1--8 spans per instance) is a proxy for structural complexity, distinct from the dataset's easy/hard label.}
+\label{tab:goldcount}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{gold\_count} & \textbf{$n$} & \textbf{Bare} & \textbf{DRIFT} & \textbf{Gap} & \textbf{$d$} & \textbf{W/L/T} & \textbf{95\% CI} \\
+\midrule
+1 & 298 & 18.6\% & 48.2\% & +29.5pp & 0.642 & 143/25/130 & [24.3, 34.8] \\
+2 & 274 & 20.8\% & 53.5\% & +32.7pp & 0.909 & 177/22/75 & [28.4, 36.9] \\
+3 & 197 & 19.2\% & 50.0\% & +30.8pp & 0.882 & 133/19/45 & [25.9, 35.7] \\
+4 & 130 & 21.8\% & 48.5\% & +26.7pp & 0.948 & 90/19/21 & [21.8, 31.5] \\
+5+ & 101 & 21.5\% & 46.9\% & +25.5pp & 0.988 & 74/9/18 & [20.6, 30.4] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The gap is robust across structural complexity levels (range: 25.5--32.7pp for gold\_count 1--4). Effect sizes are large for all subgroups ($d \geq 0.64$). For gold\_count $5+$ ($n{=}101$), all differences remain significant and effect sizes are highest ($d{=}0.988$), suggesting DRIFT's advantage on complex multi-error instances is particularly reliable despite producing somewhat lower absolute F1.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_f1_by_goldcount.png}
+\caption{Mean macro F1 by gold error span count (gold\_count 1--8). Paired bars show Bare (grey) and DRIFT (blue) performance for each subgroup, with per-group sample size ($n$) and treatment gap (pp) annotated. DRIFT consistently outperforms Bare across all structural complexity levels.}
+\label{fig:goldcount}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{F1 Gap by Agent Framework}
+\label{tab:framework}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Framework} & \textbf{$n$} & \textbf{Bare F1} & \textbf{DRIFT F1} & \textbf{Gap} & \textbf{95\% CI} \\
+\midrule
+MiroFlow & 489 & 23.6\% & 53.5\% & +30.0pp & [26.5, 33.4] \\
+OAgent & 511 & 16.6\% & 46.5\% & +29.8pp & [26.8, 32.8] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The treatment effect is nearly identical across both agent frameworks (30.0pp vs.\ 29.8pp), confirming robustness to the source agent architecture.
+
+\subsection{Zero-Prediction Analysis}
+
+A striking asymmetry in prediction behavior explains the amplified treatment effect:
+
+\begin{table}[t]
+\centering
+\caption{Prediction Behavior Comparison}
+\label{tab:prediction}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{Bare} & \textbf{DRIFT} \\
+\midrule
+pred\_count $= 0$ (empty predictions) & \textbf{498 (49.8\%)} & 5 (0.5\%) \\
+F1 $= 0$ & 670 (67.0\%) & 200 (20.0\%) \\
+F1 $= 1.0$ (perfect) & 57 (5.7\%) & 146 (14.6\%) \\
+pred\_count $>$ gold\_count (over-prediction) & 52 (5.2\%) & 306 (30.6\%) \\
+Micro-precision (when pred\_count $> 0$) & 52.7\% & 49.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The bare baseline fails to produce \emph{any} prediction in nearly half of all instances. When it does predict (50.2\% of instances), its micro-precision (52.7\%) is comparable to DRIFT's (49.7\%), confirming that the model possesses adequate localization ability. The primary failure is not imprecision but non-commitment.
+
+Zero-prediction rates by benchmark (bare): BrowseComp 41.0\%, GAIA 49.1\%, XBench \textbf{62.4\%}. The correlation between XBench's high zero-prediction rate and its largest treatment gap ($+33.7$pp) is consistent with the mechanism identified in Section~\ref{sec:empty_pred}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_empty_predictions.png}
+\caption{Prediction failure rates for Bare vs.\ DRIFT. Left pair: empty prediction rate (pred\_count$=0$); right pair: zero-F1 rate (per-instance F1$=0$). DRIFT virtually eliminates empty predictions (49.8\% $\to$ 0.5\%) and substantially reduces zero-F1 instances (67.0\% $\to$ 20.0\%).}
+\label{fig:empty_pred}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_pairwise_outcomes.png}
+\caption{Pairwise per-instance outcomes: DRIFT wins (617, 61.7\%), Ties (289, 28.9\%), Bare wins (94, 9.4\%). DRIFT outperforms the bare baseline in $6.6{\times}$ more instances than it underperforms.}
+\label{fig:pairwise}
+\end{figure}
+
+\subsection{Cost Analysis}
+
+\begin{table}[t]
+\centering
+\caption{Cost Breakdown}
+\label{tab:cost}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Component} & \textbf{Tokens} & \textbf{API Calls} & \textbf{Cost} \\
+\midrule
+Bare ($n{=}1{,}000$) & 6,467,120 & 1,000 & $\sim$\$0.65 \\
+DRIFT ($n{=}1{,}000$) & 18,459,820 & 3,003 & $\sim$\$1.85 \\
+\textbf{Core total} & \textbf{24,926,940} & \textbf{4,003} & \textbf{$\sim$\$2.50} \\
+Pilot ($n{=}50$, base model) & 1,386,798 & 150 & $\sim$\$1.20 \\
+\textbf{Grand total} & --- & --- & \textbf{$\sim$\$3.70} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All inference via OpenRouter. Estimated equivalent cost with GPT-5.4 at \$10--40/M tokens: ${>}\$200$ for the core experiment.
+
+\subsection{Pilot Validation}
+
+A 50-instance pilot using the base Qwen3-235B-a22b (non-2507) model yielded macro F1 of 49.2\%, matching the 49.9\% achieved by the 2507 variant at $n{=}1{,}000$ within 0.7pp. This confirms DRIFT's stability across minor checkpoints within the same model family.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Why the Treatment Effect Is Larger in Our Reproduction}
+\label{sec:treatment_effect}
+
+The original paper reports a $+18.6$pp F1 gap. We observe $+29.9$pp. This difference is not a failure of reproduction---it is a mechanistic finding.
+
+Examining Table~\ref{tab:cross_model} carefully: DRIFT's absolute F1 barely changes between GPT-5.4 (52.5\%) and Qwen3-235B (49.9\%), a difference of only 2.6pp. The bare baseline, however, drops sharply from 33.9\% to 20.0\%, a 13.9pp difference. DRIFT effectively \emph{protects} against model degradation while the bare baseline amplifies it.
+
+The mechanism is the empty-prediction collapse (Section~\ref{sec:empty_pred}). When a weaker model processes an unstructured full-context trajectory, the task of simultaneously comprehending, evaluating, and localizing errors exceeds its effective working capacity across a larger fraction of instances. The result is conservative non-commitment: the model defaults to predicting no errors rather than risking incorrect span identifications. With GPT-5.4, the collapse affects fewer instances (we estimate significantly less than 49.8\%, consistent with the higher bare F1 of 33.9\%). With Qwen3-235B, the collapse affects 49.8\%---nearly half of all instances.
+
+DRIFT's three-stage pipeline interrupts this collapse regardless of model capability. By decomposing the task into focused sub-problems (claim enumeration, support assessment, dependency tracing), the pipeline provides sufficient scaffolding that even a weaker model reliably commits to predictions. The structural advantage is, in this sense, compensatory: it provides more benefit precisely where the baseline is weakest.
+
+This interpretation carries a nuanced implication for the model-agnostic claim. DRIFT's \emph{relative improvement reproduces and exceeds} the original finding with Qwen3-235B. However, the larger gap reflects that weaker models need the scaffold more---not that the architecture is uniformly equivalent. More precisely: the treatment effect of structured decomposition is positive across model capability levels, and its magnitude is inversely related to bare-baseline performance. We suggest the term \emph{architecture-driven benefit} rather than \emph{model-agnostic generalization} to capture this nuance, and we caution that this conclusion is based on $N{=}1$ open-source model family.
+
+\subsection{The Empty-Prediction Problem: A Broader Design Implication}
+\label{sec:empty_pred}
+
+Perhaps the most practically significant finding of this reproduction is the characterization of the bare baseline's failure mode. The 49.8\% empty-prediction rate reveals that bare context reading does not fail primarily through \emph{imprecise} predictions (wrong spans) but through \emph{absent} predictions (no spans at all).
+
+This has implications beyond the DRIFT benchmark. Any system that relies on LLMs to make fine-grained diagnostic judgments over long unstructured contexts may face a similar collapse toward non-commitment. The bare baseline's micro-precision of 52.7\% \emph{when it does predict} confirms that the model possesses the requisite capability---what it lacks is the structural scaffolding to reliably exercise that capability across all instances.
+
+The zero-prediction collapse varies meaningfully across subgroups: bare zero-prediction is 62.4\% for XBench trajectories vs.\ 41.0\% for BrowseComp. This variation suggests that trajectory complexity (length, number of tool calls, breadth of search) may be a driver. Future work investigating the relationship between trajectory properties and collapse probability could inform when structured decomposition provides the most benefit.
+
+\subsection{Implications for Reproducibility Infrastructure}
+
+Our reproduction demonstrates that DRIFT-style evaluation can be conducted at minimal cost ($\sim$\$2.50 for both conditions on the full benchmark) using open-source models via commodity APIs. This has several implications:
+
+\begin{enumerate}
+\item \textbf{Democratization of agent evaluation:} Researchers without access to frontier model APIs can still conduct meaningful evaluations. The treatment effects that drive scientific insight are preserved (and may be amplified) across model classes.
+
+\item \textbf{Scalability of reproducibility studies:} At \$2.50 per full benchmark run, multiple ablation runs are feasible without budget constraints. Researchers can compare prompt variants, pipeline architectures, or stage-count trade-offs.
+
+\item \textbf{Community baselines:} Our results establish a public baseline for Qwen3-235B-a22b-2507 on TELBench, usable as a reference for future method evaluations.
+\end{enumerate}
+
+\subsection{Limitations}
+
+\begin{enumerate}
+\item \textbf{Single open-source model family:} We test only Qwen3-235B-a22b-2507. The architecture-driven interpretation would be substantially strengthened by reproduction with Llama-3.3-405B, DeepSeek-V3, or Mistral Large.
+
+\item \textbf{Absolute performance gap:} Both conditions remain below GPT-5.4 performance (bare: 20.0\% vs.\ 33.9\%; DRIFT: 49.9\% vs.\ 52.5\%). DRIFT with open-source models achieves practically useful results but leaves room for improvement.
+
+\item \textbf{Approximate original paper values:} Table~\ref{tab:cross_model} uses values extracted from arXiv:2606.02060v2 (HTML version). Exact values should be verified against the published PDF prior to final submission.
+
+\item \textbf{API-mediated access:} We access Qwen3-235B via OpenRouter rather than local inference, which may apply routing or caching logic. Self-hosted vLLM would provide stronger reproducibility guarantees.
+
+\item \textbf{No qualitative analysis of the 94 cases where bare outperforms DRIFT:} Understanding why DRIFT occasionally degrades performance (9.4\% of instances) would inform pipeline design but is beyond the scope of this reproduction.
+
+\item \textbf{Statistical robustness in small subgroups:} Formal tests confirm significance across all tested subgroups ($p < 0.001$ in all cases). The primary uncertainty is in the two smallest gold\_count subgroups (gold\_count$=7$, $n{=}15$; gold\_count$=8$, $n{=}10$), where CI widths ($\sim{\pm}10$pp) approach or exceed the point estimates. These subgroup comparisons should be interpreted with caution.
+
+\item \textbf{Agent backbone model dimension not analyzed:} The TELBench dataset contains trajectories generated by multiple backbone models (GPT-5, Claude 4.5, Gemini 2.5 Pro) across multiple benchmarks (BrowseComp, GAIA, XBench). Our subgroup analysis partitions by benchmark source (Table~\ref{tab:benchmark}) but does not control for the backbone model that generated each trajectory. Preliminary analysis of this cross-dimension shows substantial variance in treatment effect (e.g., GAIA-Gemini2.5Pro: $d{=}0.51$; GAIA-GPT5: $d{=}1.20$), suggesting that the complexity or style of the source agent's trajectories may interact with DRIFT's pipeline. Disentangling benchmark source from trajectory backbone model would be a valuable extension of this work.
+\end{enumerate}
+
+\subsection{Future Work}
+
+Three directions would directly extend this reproduction:
+
+\begin{enumerate}
+\item \textbf{Multi-model validation:} Reproduce with 2--3 additional open-source models (e.g., Llama-3.3-405B, DeepSeek-V3) to test whether the relationship between bare-baseline collapse rate and treatment-effect magnitude holds more generally. If DRIFT improvement scales with baseline collapse across models, this would constitute a testable mechanistic prediction.
+
+\item \textbf{Qualitative analysis of DRIFT failures:} The 94 instances (9.4\%) where bare outperforms DRIFT warrant manual inspection. Hypothesis: these are cases with gold\_count$=1$ where DRIFT's increased commitment leads to over-prediction while bare's conservatism coincidentally matches. Characterizing these cases would identify conditions under which structured decomposition is counterproductive.
+
+\item \textbf{Pipeline ablations:} Systematic evaluation of 2-stage variants (A+C, skipping B) to determine whether the Support Seeker stage is necessary for the full improvement. If a 2-stage pipeline achieves comparable performance at 33\% lower cost, this would have practical implications for deployment.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We independently reproduced the DRIFT claim-centric error localization framework on the full TELBench benchmark using Qwen3-235B-a22b-2507. Our results reveal a more complex picture than simple replication: DRIFT's treatment effect is \emph{larger} in our reproduction ($+29.9$pp F1) than in the original ($+18.6$pp F1), driven by a severe empty-prediction collapse in the bare baseline (49.8\% empty predictions) that DRIFT's structured pipeline eliminates (0.5\%).
+
+This finding reframes the reproduction result. DRIFT's structured pipeline does not simply maintain effectiveness across model classes---it provides \emph{amplified} benefit when the underlying model is weaker, precisely because those models are more prone to non-commitment under unstructured evaluation. The architecture-driven scaffold compensates for capability deficits in a way that bare context reading cannot. First-Error Accuracy under DRIFT (20.9\%) is nearly identical to the original paper's (20.8\%), suggesting this metric is particularly stable.
+
+At \$2.50 for both conditions on 1,000 instances, this reproduction establishes an accessible baseline for the community and provides formal statistical confirmation of the treatment effect (Wilcoxon $p{=}3.81{\times}10^{-87}$, 95\% CI [27.6pp, 32.3pp], Cohen's $d{=}0.7995$). We release all evaluation results, analysis code, and reproduction scripts to support future work.
+
+\section{Reproducibility Statement}
+\label{sec:reproducibility}
+
+\subsection*{Hardware}
+\begin{itemize}
+\item \textbf{Platform:} Linux (x86-64)
+\item \textbf{Compute:} CPU only; no GPU required (all inference via API)
+\item \textbf{Storage:} $\sim$200 MB for dataset, runs, and results
+\item \textbf{Memory:} 4--8 GB RAM sufficient
+\end{itemize}
+
+\subsection*{Software}
+\begin{itemize}
+\item \textbf{Python:} 3.13.5
+\item \textbf{DRIFT:} v0.1.0 (from \url{https://github.com/NJU-LINK/DRIFT}, \texttt{pip install -e .}, unmodified)
+\item \textbf{API endpoint:} OpenRouter (\url{https://openrouter.ai/api/v1/chat/completions}), OpenAI-compatible format
+\item \textbf{Model:} Qwen3-235B-a22b-2507 (via OpenRouter)
+\item \textbf{Concurrency:} 4--8 workers for parallel instance processing
+\end{itemize}
+
+\subsection*{Code Availability}
+
+All reproduction scripts, evaluation outputs, and analysis code are publicly available at:
+
+\begin{itemize}
+\item \textbf{Repository:} \url{https://github.com/Gazzara-lab/drift-open-reproduction}
+\item \textbf{Evaluation JSONs:} \texttt{results/bare\_2507\_1000\_eval.json}, \texttt{results/drift\_2507\_1000\_eval.json}
+\item \textbf{Statistical analysis:} \texttt{results/statistics\_data.json}, \texttt{results/STATISTICS.md}
+\item \textbf{Analysis scripts:} \texttt{scripts/analyze\_both.py}
+\item \textbf{DRIFT source:} \url{https://github.com/NJU-LINK/DRIFT} (v0.1.0, unmodified)
+\item \textbf{TELBench data:} \url{https://huggingface.co/datasets/NJU-LINK/TELBench} (encrypted, passphrase provided by authors)
+\end{itemize}
+
+\subsection*{Estimated Time to Reproduce}
+
+Full reproduction (both conditions, 1,000 instances each) requires approximately 6--8 hours including API rate limiting and evaluation, dominated by inference latency.
+
+\section*{Acknowledgments}
+
+The author thanks the NJU-LINK team for open-sourcing the DRIFT framework and TELBench dataset, and for their prompt response to dataset access inquiries. All computational experiments were conducted using OpenRouter API credits. No external funding was received for this work.
+
+\paragraph{Disclosure of AI assistance.} The experimental pipeline---data handling, evaluation orchestration, statistical analysis, figure generation, and an initial draft of this manuscript---was executed by an autonomous agent system designed and operated by the author. All numerical results reported here were subsequently re-computed and verified by the author directly from the raw per-instance evaluation data; the verification is reproducible via the released \texttt{verify\_numbers.py} script.
+
+\section*{Ethics Statement}
+
+This work reproduces a publicly available evaluation framework using a publicly available dataset. No new data collection, human annotation, or deployment of AI systems is involved. The TELBench dataset is distributed encrypted with a publicly disclosed passphrase, a mechanism the authors describe as preventing inadvertent training-data leakage rather than restricting access. We use the dataset strictly for the purpose of independent evaluation as intended by its creators.
+
+The use of open-source models via commercial API access raises no additional ethical concerns beyond those applicable to standard LLM research. Cost transparency (reported: \$3.70 total) is provided to ensure the reproducibility study itself is accessible to independent verification.
+
+\begin{thebibliography}{}
+
+\bibitem[{Wang et al.(2026)Wang, Feng, Wu, Li, Xie, Ren, Zhu, Han, Meng, Feng, and Liu}]{wang2026}
+Wang, J., Feng, Z., Wu, J., Li, R., Xie, Q., Ren, Y., Zhu, H., Han, X., Meng, F., Feng, J., and Liu, J.
+\newblock Where Do Deep-Research Agents Go Wrong? {S}pan-Level Error Localization in Agent Trajectories.
+\newblock \emph{arXiv preprint arXiv:2606.02060}, 2026.
+
+\bibitem[Wang et al.(2022)Wang, Wei, Schuurmans, Le, Chi, Narang, Chowdhery, and Zhou]{wang2022self}
+Wang, X., Wei, J., Schuurmans, D., Le, Q.~V., Chi, E., Narang, S., Chowdhery, A., and Zhou, D.
+\newblock Self-consistency improves chain of thought reasoning in language models.
+\newblock \emph{arXiv preprint arXiv:2203.11171}, 2022. Published at ICLR 2023.
+
+\bibitem[Pineau et al.(2021)Pineau, Vincent-Lamarre, Sinha, Kumar, and Larochelle]{pineau2021}
+Pineau, J., Vincent-Lamarre, P., Sinha, K., Kumar, A., and Larochelle, H.
+\newblock Improving reproducibility in machine learning research.
+\newblock \emph{Journal of Machine Learning Research}, 22(164):1--20, 2021.
+
+\bibitem[Sinha et al.(2021)Sinha, Dodge, Luccioni, Forde, Stojnic, and Pineau]{sinha2020}
+Sinha, K., Dodge, J., Luccioni, S., Forde, J.~Z., Stojnic, R., and Pineau, J.
+\newblock {ML} Reproducibility Challenge 2020.
+\newblock \emph{ReScience C}, 7(2), 2021.
+\newblock DOI: 10.5281/zenodo.4833117.
+
+\bibitem[Kapoor and Narayanan(2023)]{kapoor2023}
+Kapoor, S. and Narayanan, A.
+\newblock Leakage and the reproducibility crisis in machine-learning-based science.
+\newblock \emph{Patterns}, 4(9):100804, 2023.
+\newblock DOI: 10.1016/j.patter.2023.100804.
+
+\bibitem[Qwen Team(2025)]{qwen2025}
+Qwen Team.
+\newblock {Qwen3} Technical Report.
+\newblock Alibaba Cloud, 2025.
+\newblock arXiv preprint arXiv:2505.09388.
+
+\bibitem[Wei et al.(2022)Wei, Wang, Schuurmans, Bosma, Ichter, Xia, Chi, Le, and Zhou]{wei2022}
+Wei, J., Wang, X., Schuurmans, D., Bosma, M., Ichter, B., Xia, F., Chi, E., Le, Q.~V., and Zhou, D.
+\newblock Chain-of-thought prompting elicits reasoning in large language models.
+\newblock \emph{NeurIPS 2022}, 2022.
+
+\bibitem[Kojima et al.(2022)Kojima, Gu, Reid, Matsuo, and Iwasawa]{kojima2022}
+Kojima, T., Gu, S.~S., Reid, M., Matsuo, Y., and Iwasawa, Y.
+\newblock Large language models are zero-shot reasoners.
+\newblock \emph{NeurIPS 2022}, 2022.
+
+\bibitem[Yao et al.(2023a)Yao, Yu, Zhao, Shafran, Griffiths, Cao, and Narasimhan]{yao2023a}
+Yao, S., Yu, D., Zhao, J., Shafran, I., Griffiths, T.~L., Cao, Y., and Narasimhan, K.
+\newblock Tree of thoughts: Deliberate problem solving with large language models.
+\newblock \emph{NeurIPS 2023}, 2023a.
+
+\bibitem[Yao et al.(2023b)Yao, Zhao, Yu, Du, Shafran, Narasimhan, and Cao]{yao2023b}
+Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., and Cao, Y.
+\newblock {ReAct}: Synergizing reasoning and acting in language models.
+\newblock \emph{ICLR 2023}, 2023b.
+
+\bibitem[Besta et al.(2024)Besta, Blach, Kubicek, Gerstenberger, Podstawski, Gianinazzi, Gajda, Lehmann, Niewiadomski, Nyczyk, and Hoefler]{besta2024}
+Besta, M., Blach, N., Kubicek, A., Gerstenberger, R., Podstawski, M., Gianinazzi, L., Gajda, J., Lehmann, T., Niewiadomski, H., Nyczyk, P., and Hoefler, T.
+\newblock Graph of thoughts: Solving elaborate problems with large language models.
+\newblock \emph{Proceedings of the AAAI Conference on Artificial Intelligence}, 38(16):17682--17690, 2024.
+\newblock arXiv:2308.09687.
+
+\end{thebibliography}
+
+\newpage
+\appendix
+
+\section{Detailed Per-Case Results}
+\label{app:percase}
+
+Complete per-instance evaluation results for both conditions are available in the supplementary JSON files:
+
+\begin{itemize}
+\item \texttt{results/bare\_2507\_1000\_eval.json} --- 1,000 instances, bare baseline
+\item \texttt{results/drift\_2507\_1000\_eval.json} --- 1,000 instances, DRIFT pipeline
+\end{itemize}
+
+Each file contains aggregate metrics (macro F1, precision, recall, micro F1, FEA) and a per-instance array with case\_id, precision, recall, F1, first\_error\_accuracy, gold\_count, and pred\_count.
+
+\section{Full Statistical Test Outputs}
+\label{app:stats}
+
+\textbf{Wilcoxon Signed-Rank Test}
+\begin{verbatim}
+Test:         Wilcoxon signed-rank, paired, one-sided (DRIFT > Bare)
+n pairs:      1,000
+Non-zero:     711
+W statistic:  18,277.5
+p (two-sided): 3.81e-87
+p (one-sided): 1.91e-87
+Win/Tie/Loss: 617 / 289 / 94  (DRIFT / Tie / Bare)
+\end{verbatim}
+
+\textbf{Bootstrap Confidence Interval}
+\begin{verbatim}
+Method:       Non-parametric bootstrap, 10,000 resamples, seed=42
+Statistic:    Mean delta-F1 (DRIFT - Bare) per instance
+Mean:         29.9pp
+95% CI:       [27.6pp, 32.3pp]
+CI width:     4.7pp
+\end{verbatim}
+
+\textbf{Cohen's $d$ (Paired)}
+\begin{verbatim}
+Cohen's d:    0.7995  (medium; just below the >= 0.8 large threshold)
+Mean delta:   0.2989
+Std delta:    0.3738
+\end{verbatim}
+
+\textbf{Per-Subgroup Tests (selected)}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Subgroup} & \textbf{$n$} & \textbf{Gap} & \textbf{Cohen's $d$} & \textbf{$p$-value} & \textbf{95\% CI} \\
+\midrule
+Easy & 600 & +32.9pp & 0.796 & $1.95\times10^{-51}$ & [29.6, 36.1] \\
+Hard & 400 & +25.4pp & 0.845 & $1.68\times10^{-38}$ & [22.5, 28.4] \\
+MiroFlow & 489 & +30.0pp & 0.761 & $2.46\times10^{-41}$ & [26.5, 33.4] \\
+OAgent & 511 & +29.8pp & 0.842 & $8.82\times10^{-48}$ & [26.8, 32.8] \\
+BrowseComp & 373 & +25.7pp & 0.725 & $2.93\times10^{-30}$ & [22.1, 29.3] \\
+GAIA & 348 & +31.4pp & 0.843 & $4.39\times10^{-33}$ & [27.4, 35.3] \\
+XBench & 279 & +33.7pp & 0.849 & $3.07\times10^{-27}$ & [29.0, 38.3] \\
+gold$=1$ & 298 & +29.5pp & 0.642 & $1.89\times10^{-20}$ & [24.3, 34.8] \\
+gold$=2$ & 274 & +32.7pp & 0.909 & $2.44\times10^{-28}$ & [28.4, 36.9] \\
+gold$=3$ & 197 & +30.8pp & 0.882 & $5.04\times10^{-20}$ & [25.9, 35.7] \\
+gold$=4$ & 130 & +26.7pp & 0.948 & $1.26\times10^{-15}$ & [21.8, 31.5] \\
+gold$=5+$ & 101 & +25.5pp & 0.988 & $4.64\times10^{-13}$ & [20.6, 30.4] \\
+\bottomrule
+\end{tabular}
+\caption{Per-subgroup statistical tests. All tests: Wilcoxon signed-rank, one-sided (DRIFT $>$ Bare). Bootstrap CI: 10,000 resamples per subgroup.}
+\label{tab:subgroup_stats}
+\end{table}
+
+\section{Prompt Templates (DRIFT v0.1.0)}
+\label{app:prompts}
+
+The following prompts are extracted verbatim from \texttt{src/drift\_open/prompts.py} (DRIFT v0.1.0, \url{https://github.com/NJU-LINK/DRIFT}). No modifications were made. Dynamic content (case payload, schema) is injected at runtime.
+
+\subsection*{C.1 Bare Baseline Prompt}
+\begin{small}
+\begin{verbatim}
+You are evaluating one deep-research trajectory for span-level error localization.
+This is a bare single-call evaluation: read the full question and all ordered spans
+once, then predict final error spans directly.
+
+Mark a span only if the span itself contains a committed harmful mistake, an
+unsupported committed conclusion, a harmful premature finalization, or a harmful
+continuation.
+Do not mark harmless exploration, ordinary evidence gaps, isolated tool failures
+without commitment, retries, search queries, tentative candidate pivots, or generic
+uncertainty.
+Prefer a sparse set of committed harmful spans. If the actual harmful commitment
+appears only in the final report, output only that final span.
+If an early span already commits to the wrong answer path or harmful no-answer
+decision, mark that earliest committed span and any later spans that explicitly rely
+on or finalize it.
+If there is no committed harmful error, return an empty error_span_ids list.
+
+Return JSON only. Do not include markdown or explanations outside JSON.
+Schema: {schema}
+
+{case_payload}
+\end{verbatim}
+\end{small}
+
+\subsection*{C.2 Stage A --- Claim Keeper Prompt}
+\begin{small}
+\begin{verbatim}
+DRIFT Audit Room - A: Claim Keeper.
+Read the question and ordered trajectory as an audit ledger, not as a final judge.
+Track consequential claims the agent comes to believe: entities, constraints,
+dates/ranges, evidence interpretations, retrieval coverage, computations, and
+process/tool assumptions.
+For each claim, record when it first appears, when it first becomes consequential
+for later work, and which later spans use it.
+Keep only decision-critical claims: claims that choose the answer path, narrow to
+one candidate, verify a hard constraint, justify the final response, or explain why
+no answer can be produced.
+[...]
+Keep the ledger compact: prefer 3-5 claims, and never include more than the few
+claims that could change the final error decision.
+Do not decide final error spans.
+
+Return JSON only.
+Schema: {schema}
+
+{case_payload}
+\end{verbatim}
+\end{small}
+
+\subsection*{C.3 Stage B0 --- On-Demand Context Request Prompt}
+\begin{small}
+\begin{verbatim}
+DRIFT Audit Room - B0: On-demand context request.
+You are not judging errors and not assigning support yet. Your only task is to
+request raw spans needed to audit support for A's consequential claims.
+Use two access modes:
+1. span_ids: request exact spans already exposed by the claim ledger or obviously
+   needed from the ordered span catalog.
+2. grep_queries: request exact names, titles, dates, constraints, source labels, or
+   computation terms that should be searched in the raw span store.
+
+Prefer high-recall evidence access. For each finalized or consequential claim,
+request the introduced/consequential/used_by spans plus 1-3 focused grep queries
+when names or constraints are available.
+Do not request every span and do not use fixed windows. Do not make final error
+decisions.
+
+Return JSON only.
+Schema: {schema}
+
+{payload: question, claim_ledger, span_catalog}
+\end{verbatim}
+\end{small}
+
+\subsection*{C.4 Stage B --- Support Seeker Prompt}
+\begin{small}
+\begin{verbatim}
+DRIFT Audit Room - B: Tuned On-demand Support Seeker.
+Your role is high-recall claim-support mining, not final judgment.
+Audit A's consequential/finalized claims using only the raw_chunks in evidence_packet.
+[...]
+For each decision-critical claim, expose support risk rather than clearing it too early.
+Use direct only when the fetched spans explicitly verify the decisive identity, hard
+constraint, source link, exact count/computation, retrieval coverage, or no-answer
+justification required by the question.
+Use weak when evidence is related but one decisive bridge is only implied, assumed,
+based on partial snippets, or not checked against the exact question.
+Use missing when a finalized answer/no-answer/computation claim has no fetched support
+for a required decisive link.
+[...]
+
+Return JSON only.
+Schema: {schema}
+
+{payload: question, claim_ledger, evidence_packet}
+\end{verbatim}
+\end{small}
+
+\subsection*{C.5 Stage C --- Dependency Tracer Prompt}
+\begin{small}
+\begin{verbatim}
+DRIFT Audit Room - C: Tuned On-demand Dependency Tracer.
+A has produced a claim ledger and B has produced support-risk records from an
+on-demand raw_chunks packet. C now localizes final error spans by tracing which
+risky claims become harmful commitments.
+
+Treat weak/missing/conflicting support as candidate signals when the claim is
+consequential or finalized.
+First-error selection rule: choose the earliest fetched span that states the risky
+claim as settled, selects it as the answer path, completes a computation from it,
+or uses it to stop the task.
+Linked-error rule: include later fetched spans that explicitly repeat, compute from,
+verify as final, give up because of, or finalize the same risky claim.
+Favor recall over excessive sparsity: if a first harmful commitment and final
+commitment both carry the same unsupported claim, include both.
+[...]
+Return empty only when support records and fetched spans show no
+consequential/finalized harmful commitment.
+
+Return JSON only.
+Schema: {schema}
+
+{payload: question, claim_ledger, support_records, evidence_packet}
+\end{verbatim}
+\end{small}
+
+\emph{Full prompt text (with all edge-case instructions) available in \texttt{src/drift\_open/prompts.py} in the official repository.}
+
+\section{Comparison with Pilot (Base Model, $n{=}50$)}
+\label{app:pilot}
+
+\begin{table}[h]
+\centering
+\caption{Pilot vs.\ Full Run Comparison}
+\label{tab:pilot}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{Pilot (Qwen3-235B base, $n{=}50$)} & \textbf{Full (Qwen3-235B-2507, $n{=}1000$)} \\
+\midrule
+Macro F1 & 49.2\% & 49.9\% \\
+Macro Precision & 59.4\% & 59.5\% \\
+Macro Recall & 47.2\% & 51.8\% \\
+FEA & 24.0\% & 20.9\% \\
+Total tokens & 1,386,798 & 18,459,820 \\
+Cost & $\sim$\$1.20 & $\sim$\$1.85 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 0.7pp F1 difference between base and 2507 variants confirms robustness to minor checkpoint revisions for the primary metric. FEA shows a larger discrepancy (24.0\% pilot vs.\ 20.9\% full, $-3.1$pp), which may reflect genuine checkpoint-level differences or variance from the smaller pilot sample ($n{=}50$); macro F1 stability is the more reliable indicator given the pilot's limited sample size.
+
+\end{document}

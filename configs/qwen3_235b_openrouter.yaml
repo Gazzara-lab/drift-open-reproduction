@@ -1,0 +1,46 @@
+# Model / API configuration for the open-source DRIFT reproduction.
+#
+# This file documents the ONLY substantive change from the original DRIFT setup:
+# the auditor model. Everything else (pipeline code, prompts, evaluation logic,
+# gold labels) is the unmodified upstream DRIFT v0.1.0.
+
+model:
+  name: "qwen/qwen3-235b-a22b-2507"      # auditor model (open-source MoE, 22B active)
+  pilot_name: "qwen/qwen3-235b-a22b"     # base checkpoint used for the n=50 pilot
+  # Sampling parameters are DRIFT v0.1.0 defaults, UNMODIFIED. Recorded here
+  # explicitly (from upstream src/drift_open/client.py) for strict reproducibility:
+  sampling:
+    temperature: 0.1
+    max_tokens: 4096
+    top_p: null          # NOT set by DRIFT; the provider/OpenRouter default applies
+    # No system prompt overrides. No LLM-call seed (the only seed=42 is in the
+    # bootstrap analysis, not in inference).
+
+provider:
+  name: "openrouter"
+  base_url: "https://openrouter.ai/api/v1"   # OpenAI-compatible chat completions
+  api_key_env: "OPENROUTER_API_KEY"
+  approx_price_per_mtok_usd:                 # as observed during the run
+    input: 0.09
+    output: 0.10
+
+run:
+  benchmark: "TELBench"
+  n_instances: 1000
+  concurrency: 8            # parallel workers (4-8 used)
+  bare_calls_per_instance: 1
+  drift_calls_per_instance: 3   # observed mean 3.003 (3-stage pipeline)
+
+upstream_drift:
+  repo: "https://github.com/NJU-LINK/DRIFT"
+  version: "0.1.0"
+  commit: "1280b373b5af1954bf0577bf6d58b38e1bce341e"
+  install: "pip install -e .   # inside a checkout at the pinned commit"
+
+# Upstream commands executed by run_drift.py, one per setting. The evaluation
+# engine is the official `drift-eval` CLI - we do NOT reimplement it. Confirm the
+# exact flags against the DRIFT v0.1.0 README; they are kept here (not hidden in
+# code) so the run is fully transparent. {model} expands to model.name.
+commands:
+  bare: "drift-eval run --setting bare --model qwen/qwen3-235b-a22b-2507 --data data/TELBench --out results/bare_2507_1000_eval.json"
+  drift: "drift-eval run --setting drift --model qwen/qwen3-235b-a22b-2507 --data data/TELBench --out results/drift_2507_1000_eval.json"

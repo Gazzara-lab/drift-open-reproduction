@@ -1,0 +1,38 @@
+{
+  "model": "Qwen3-235B-a22b-2507 (via OpenRouter)",
+  "benchmark": "TELBench (n=1000)",
+  "bare": {
+    "case_count": 1000,
+    "macro_precision": 0.2857647546897547,
+    "macro_recall": 0.17731428571428573,
+    "macro_f1": 0.20026107226107226,
+    "micro_precision": 0.527027027027027,
+    "micro_recall": 0.16810344827586207,
+    "micro_f1": 0.2549019607843137,
+    "first_error_accuracy": 0.099
+  },
+  "drift": {
+    "case_count": 1000,
+    "macro_precision": 0.5950587301587301,
+    "macro_recall": 0.5178285714285714,
+    "macro_f1": 0.4991227661227661,
+    "micro_precision": 0.4974704890387858,
+    "micro_recall": 0.46238244514106586,
+    "micro_f1": 0.479285134037368,
+    "first_error_accuracy": 0.209
+  },
+  "gaps_pp": {
+    "macro_f1": 29.89,
+    "macro_precision": 30.93,
+    "macro_recall": 34.05,
+    "micro_f1": 22.44,
+    "first_error_accuracy": 11.0
+  },
+  "original_gpt54_reference": {
+    "source": "Wang et al. 2026, arXiv:2606.02060, Table 2 (GPT-5.4 auditor, Overall)",
+    "bare_macro_f1": 0.3393,
+    "drift_macro_f1": 0.5248,
+    "f1_gap": 0.1855,
+    "fea_drift": 0.208
+  }
+}

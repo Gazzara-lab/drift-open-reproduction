@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+
+# Upstream data / framework (never committed; see reproduction.md)
+data/TELBench/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local convenience reading copy (the compiled PDF is canonical)
+paper/main_readable.html

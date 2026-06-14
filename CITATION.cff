@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use this reproduction, please cite it as below."
+title: "Reproducing DRIFT with Open-Source Models"
+abstract: >-
+  An independent reproduction of the DRIFT span-level error-localization
+  framework (Wang et al., 2026) on the full TELBench benchmark (n=1000),
+  substituting the proprietary GPT-5.4 auditor with the open-source
+  Qwen3-235B-a22b-2507 via OpenRouter. Total inference cost: ~$3.70.
+type: software
+authors:
+  - given-names: "Franco A."
+    family-names: "Gazzara"
+version: "1.0.0"
+date-released: "2026-06-13"
+license: MIT
+keywords:
+  - reproducibility
+  - error-localization
+  - agent-evaluation
+  - open-source-models
+  - DRIFT
+  - TELBench
+references:
+  - type: article
+    title: "Where Do Deep-Research Agents Go Wrong? Span-Level Error Localization in Agent Trajectories"
+    authors:
+      - {family-names: "Wang", given-names: "Jiaming"}
+      - {family-names: "Feng", given-names: "Ziteng"}
+      - {family-names: "Wu", given-names: "Jiangtao"}
+      - {family-names: "Li", given-names: "Ruihao"}
+      - {family-names: "Xie", given-names: "Qianqian"}
+      - {family-names: "Ren", given-names: "Yuxiang"}
+      - {family-names: "Zhu", given-names: "He"}
+      - {family-names: "Han", given-names: "Xueming"}
+      - {family-names: "Meng", given-names: "Fanyu"}
+      - {family-names: "Feng", given-names: "Junlan"}
+      - {family-names: "Liu", given-names: "Jiaheng"}
+    year: 2026
+    notes: "Original paper. arXiv:2606.02060"

@@ -1,0 +1,464 @@
+{
+  "case_count": 50,
+  "macro_precision": 0.594,
+  "macro_recall": 0.4716666666666666,
+  "macro_f1": 0.4918571428571428,
+  "first_error_accuracy": 0.24,
+  "micro_precision": 0.6,
+  "micro_recall": 0.43902439024390244,
+  "micro_f1": 0.5070422535211268,
+  "missing_predictions": [],
+  "extra_predictions": [],
+  "items": [
+    {
+      "case_id": "0001",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 1,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0002",
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0003",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0004",
+      "precision": 0.5,
+      "recall": 0.3333333333333333,
+      "f1": 0.4,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0005",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 1,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0006",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0007",
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "f1": 0.8,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 3
+    },
+    {
+      "case_id": "0008",
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 3
+    },
+    {
+      "case_id": "0009",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 1,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0010",
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0011",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0012",
+      "precision": 1.0,
+      "recall": 0.25,
+      "f1": 0.4,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0013",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0014",
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0015",
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 1.0,
+      "gold_count": 1,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0016",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 1,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0017",
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0018",
+      "precision": 0.2,
+      "recall": 1.0,
+      "f1": 0.33333333333333337,
+      "first_error_accuracy": 1.0,
+      "gold_count": 1,
+      "pred_count": 5
+    },
+    {
+      "case_id": "0019",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0020",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0021",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 1,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0022",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0023",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0024",
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0025",
+      "precision": 1.0,
+      "recall": 0.3333333333333333,
+      "f1": 0.5,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0026",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0027",
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "first_error_accuracy": 1.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0028",
+      "precision": 1.0,
+      "recall": 0.3333333333333333,
+      "f1": 0.5,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0029",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 3
+    },
+    {
+      "case_id": "0030",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0031",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 3,
+      "pred_count": 3
+    },
+    {
+      "case_id": "0032",
+      "precision": 1.0,
+      "recall": 0.25,
+      "f1": 0.4,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0033",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 1,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0034",
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0035",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 1,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0036",
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0037",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 1,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0038",
+      "precision": 0.5,
+      "recall": 0.25,
+      "f1": 0.3333333333333333,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0039",
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8,
+      "first_error_accuracy": 0.0,
+      "gold_count": 3,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0040",
+      "precision": 1.0,
+      "recall": 0.4,
+      "f1": 0.5714285714285715,
+      "first_error_accuracy": 0.0,
+      "gold_count": 5,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0041",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0042",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0043",
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 1.0,
+      "gold_count": 1,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0044",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0045",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 1,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0046",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 0.0,
+      "gold_count": 2,
+      "pred_count": 1
+    },
+    {
+      "case_id": "0047",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0048",
+      "precision": 0.6666666666666666,
+      "recall": 0.5,
+      "f1": 0.5714285714285715,
+      "first_error_accuracy": 0.0,
+      "gold_count": 4,
+      "pred_count": 3
+    },
+    {
+      "case_id": "0049",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "first_error_accuracy": 1.0,
+      "gold_count": 2,
+      "pred_count": 2
+    },
+    {
+      "case_id": "0050",
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.7499999999999999,
+      "first_error_accuracy": 0.0,
+      "gold_count": 5,
+      "pred_count": 3
+    }
+  ]
+}

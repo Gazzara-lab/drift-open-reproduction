@@ -1,0 +1,11 @@
+# Analysis / verification dependencies (this repository).
+# Verified with Python 3.12; the original runs used Python 3.13.5.
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.7
+pyyaml>=6.0
+
+# NOT installed by this file (separate, upstream):
+#   DRIFT v0.1.0 - https://github.com/NJU-LINK/DRIFT @ 1280b373b5af
+#       pip install -e .   (inside a checkout at the pinned commit)
+#   TELBench dataset - https://huggingface.co/datasets/NJU-LINK/TELBench
