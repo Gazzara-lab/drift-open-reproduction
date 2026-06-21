@@ -1,0 +1,53 @@
+{
+  "model": "deepseek/deepseek-chat-v3-0324",
+  "note": "Overall stats recomputed from results/{bare,drift}_deepseekv3_1000_eval.json with seed=42 (numpy bootstrap, 10k resamples). Subgroup breakdowns require TELBench metadata (not redistributed), same as the Qwen run; rerun scripts/recompute_stats.py with TELBench for those.",
+  "overall": {
+    "n": 1000,
+    "bare_f1_mean": 0.2583,
+    "drift_f1_mean": 0.4897,
+    "mean_delta": 0.2314,
+    "std_delta": 0.3534,
+    "median_delta": 0.1905,
+    "wilcoxon_W": 25962.0,
+    "wilcoxon_p_twosided": 2.8908354682044825e-68,
+    "wilcoxon_p_onesided_greater": 1.4454177341022412e-68,
+    "bootstrap_ci_95": [
+      0.2092,
+      0.2531
+    ],
+    "cohens_d": 0.6548,
+    "cohens_d_label": "medium",
+    "wins_drift": 558,
+    "wins_bare": 119,
+    "ties": 323,
+    "bare_zero_pred_total": 211,
+    "drift_zero_pred_total": 4,
+    "bare_zero_pred_pct": 0.211,
+    "drift_zero_pred_pct": 0.004
+  },
+  "zero_predictions": {
+    "bare_zero_total": 211,
+    "drift_zero_total": 4,
+    "only_bare_zero": 209,
+    "only_drift_zero": 2,
+    "both_zero": 2
+  },
+  "other_metrics": {
+    "first_error_accuracy": {
+      "bare": 0.138,
+      "drift": 0.2
+    },
+    "micro_f1": {
+      "bare": 0.2786,
+      "drift": 0.4727
+    },
+    "macro_precision": {
+      "bare": 0.3888,
+      "drift": 0.5811
+    },
+    "macro_recall": {
+      "bare": 0.2166,
+      "drift": 0.5167
+    }
+  }
+}

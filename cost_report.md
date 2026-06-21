@@ -19,3 +19,22 @@ All inference was run through OpenRouter against **Qwen3-235B-a22b-2507** at app
 The point of reporting this is practical: an independent researcher can reproduce a
 full 1,000-instance agent-evaluation study, both conditions, for the price of a coffee.
 This is the accessibility argument for open-source-model reproductions.
+
+---
+
+## Second model: DeepSeek-V3-0324
+
+Run identically (same TELBench n = 1,000, same DRIFT v0.1.0, same sampling), substituting
+only the auditor model. Token totals are from the run logs; the exact OpenRouter price for
+DeepSeek-V3-0324 is routing-dependent, so only the approximate total is reported.
+
+| Component | Tokens (approx) | API calls |
+|---|---|---|
+| Bare (n = 1,000) | ~5.77M | 1,000 |
+| DRIFT (n = 1,000) | ~15.68M | ~3,003 |
+| **Total** | **~21.45M** | **~4,003** |
+
+**Approximate total inference cost: ~US$2–4** (OpenRouter, DeepSeek-V3-0324, at run time).
+
+Same practical point as Qwen: a full 1,000-instance, two-condition agent-evaluation run on
+a second open model costs a few dollars — versus an estimated **> $200** with GPT-5.4.
